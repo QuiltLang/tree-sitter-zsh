@@ -3,6 +3,17 @@
   "name": "zsh",
   "word": "_word",
   "rules": {
+    "quilt_hole": {
+      "type": "TOKEN",
+      "content": {
+        "type": "PREC",
+        "value": 10,
+        "content": {
+          "type": "STRING",
+          "value": "__QUILT_HOLE__"
+        }
+      }
+    },
     "program": {
       "type": "CHOICE",
       "members": [
@@ -342,6 +353,10 @@
         {
           "type": "SYMBOL",
           "name": "function_definition"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "quilt_hole"
         }
       ]
     },
@@ -5674,6 +5689,10 @@
       "members": [
         {
           "type": "SYMBOL",
+          "name": "quilt_hole"
+        },
+        {
+          "type": "SYMBOL",
           "name": "qualified_expression"
         },
         {
@@ -7534,6 +7553,10 @@
                   {
                     "type": "SYMBOL",
                     "name": "arithmetic_expansion"
+                  },
+                  {
+                    "type": "SYMBOL",
+                    "name": "quilt_hole"
                   }
                 ]
               },

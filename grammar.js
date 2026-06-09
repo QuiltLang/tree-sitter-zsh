@@ -236,6 +236,9 @@ module.exports = grammar({
   word: $ => $._word,
 
   rules: {
+    // Quilt fork: a hole placeholder that another language's term is spliced into.
+    quilt_hole: _ => token(prec(10, '__QUILT_HOLE__')),
+
     program: $ => optional($._statements),
 
     _statements: $ => prec(1, seq(
@@ -324,6 +327,7 @@ module.exports = grammar({
       $.list,
       $.compound_statement,
       $.function_definition,
+      $.quilt_hole,
     ),
     
     _simple_statement: $ => choice(
@@ -1046,6 +1050,7 @@ module.exports = grammar({
     ),
 
     _primary_expression: $ => choice(
+      $.quilt_hole,
       $.qualified_expression,    // qualified globs should be first
       $._expansion_or_variable,
       $.glob_pattern,
@@ -1318,6 +1323,7 @@ module.exports = grammar({
           $.variable_ref,
           $.command_substitution,
           $.arithmetic_expansion,
+          $.quilt_hole,
         ),
         optional($._concat),
       )),
