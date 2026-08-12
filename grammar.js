@@ -236,8 +236,26 @@ module.exports = grammar({
   word: $ => $._word,
 
   rules: {
-    // Quilt fork: a hole placeholder that another language's term is spliced into.
-    quilt_hole: _ => token(prec(10, '__QUILT_HOLE__')),
+    // Quilt fork: a hole placeholder that another language's term is spliced
+    // into. Commented out, along with its three uses below, because it makes
+    // `tree-sitter generate` panic:
+    //
+    //   crates/generate/src/render.rs:1253: no entry found for key
+    //
+    // on every CLI from 0.26.9 to 0.26.12, and hang instead (unbounded
+    // recursion in `parse_grammar::variable_is_used`) on 0.25.10 and 0.26.8.
+    // The rule alone reproduces it — bisected with each of the three uses
+    // removed, and with the token spelled as a pattern rather than a string.
+    //
+    // It has never been in a generated parser: `src/parser.c` here is byte for
+    // byte the one that grammar.js@7a59340 produces, and Quilt's vendored copy
+    // matches it. So this is dead weight that blocks every regeneration of this
+    // grammar rather than work in progress, and it is parked rather than
+    // deleted so the intent survives. Quilt does not need it: it finds holes by
+    // byte range, so `__QUILT_HOLE__` parsing as an ordinary `word` is enough
+    // (see `hole_str` in quilt/src/langs/zsh/lang.rs).
+    //
+    // quilt_hole: _ => token(prec(10, '__QUILT_HOLE__')),
 
     program: $ => optional($._statements),
 
@@ -327,9 +345,9 @@ module.exports = grammar({
       $.list,
       $.compound_statement,
       $.function_definition,
-      $.quilt_hole,
+      // $.quilt_hole,   // parked — see the rule definition
     ),
-    
+
     _simple_statement: $ => choice(
       $.redirected_statement,
       $.variable_assignment,
@@ -1050,7 +1068,7 @@ module.exports = grammar({
     ),
 
     _primary_expression: $ => choice(
-      $.quilt_hole,
+      // $.quilt_hole,   // parked — see the rule definition
       $.qualified_expression,    // qualified globs should be first
       $._expansion_or_variable,
       $.glob_pattern,
@@ -1094,6 +1112,28 @@ module.exports = grammar({
           alias(seq($._bare_dollar, '(('), "$(("),
           '(('
         ),
+        commaSep1($._arithmetic_expression),
+        '))'
+      ),
+      seq(
+        alias(seq($._bare_dollar, '['), "$["),
+        $._arithmetic_expression,
+        ']'),
+      )
+    ),
+
+    // The `$`-sigil forms only, for contexts where the bare `((…))` *command*
+    // form is not an expansion.
+    //
+    // Inside a double-quoted string zsh expands `$((…))` and `$[…]`, but `"(("`
+    // is literal text. Offering the bare `((` opener there put that token in the
+    // valid set at every position inside a string, and the lexer prefers it over
+    // `string_content` — same length, and `string_content`'s `prec(-1)` loses
+    // the tie — so *any* string containing `((` failed to parse, `echo "(("`
+    // included. See QuiltLang/quilt#212.
+    _dollar_arithmetic_expansion: $ => prec(4, choice(
+      seq(
+        alias(seq($._bare_dollar, '(('), "$(("),
         commaSep1($._arithmetic_expression),
         '))'
       ),
@@ -1322,8 +1362,8 @@ module.exports = grammar({
           $.expansion,
           $.variable_ref,
           $.command_substitution,
-          $.arithmetic_expansion,
-          $.quilt_hole,
+          alias($._dollar_arithmetic_expansion, $.arithmetic_expansion),
+          // $.quilt_hole,   // parked — see the rule definition
         ),
         optional($._concat),
       )),
